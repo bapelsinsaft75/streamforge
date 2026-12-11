@@ -44,6 +44,7 @@ import { Pill, StatusBadge } from '@/components/ui/Status';
 import { Switch } from '@/components/ui/Switch';
 import { InstancesSection } from '@/components/settings/InstancesSection';
 import { MainServerSection, MediaServerNote } from '@/components/settings/MainServerSection';
+import { ExtraServersSection } from '@/components/settings/ExtraServersSection';
 import { NotificationsSection } from '@/components/settings/NotificationsSection';
 import { MembersSection } from '@/components/settings/MembersSection';
 import { ClientsSection } from '@/components/settings/ClientsSection';
@@ -623,6 +624,8 @@ function ServicesTab({ groups }: { groups: readonly GroupId[] }) {
                     <ServiceCard s={s} index={i} />
                   )}
                   {(id === 'sonarr' || id === 'radarr') && s.enabled && <InstancesSection kind={id} />}
+                  {/* Extra Plex servers whose streams are watched alongside the main one. */}
+                  {id === 'jellyfin' && <ExtraServersSection />}
                 </Fragment>
               );
             })}

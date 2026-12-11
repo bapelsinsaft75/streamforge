@@ -130,6 +130,14 @@ const sec: Messages['sec'] = {
     choose: 'Über den Pfeil neben „Abspielen“ kann man trotzdem eine andere App oder Jellyfin wählen.',
     about: 'Über Moonfin',
   },
+  extra: {
+    title: 'Weitere Plex-Server',
+    hint: 'Nur beobachtet: Ihre Streams erscheinen in Übersicht und Läuft gerade und können beendet werden, ihr Zustand wird überwacht. Anmeldung, Verlauf, Statistik und Suche bleiben bei deinem Medienserver.',
+    add: 'Plex-Server hinzufügen',
+    namePh: 'Zum Beispiel Ferienhaus',
+    watching: 'Beobachtet · Streams können beendet, aber nicht pausiert oder benachrichtigt werden',
+    confirmRemove: '„{name}“ nicht mehr beobachten? Seine Streams werden nicht mehr angezeigt.',
+  },
   main: {
     embyHint: 'Erstelle in Emby unter Einstellungen → Erweitert → API-Schlüssel einen API-Schlüssel.',
     embyIntro: 'Personen melden sich mit ihrem Emby-Konto auf diesem Server an.',

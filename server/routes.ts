@@ -18,7 +18,7 @@ import { moonfinClientConfig } from './services/moonfin.js';
 import { hostSnapshot } from './host.js';
 import * as jellyfin from './services/jellyfin.js';
 import { anyInstance, arrInstances } from './services/instances.js';
-import { mediaServer, mediaServers, type MediaServer } from './services/mediaServers.js';
+import { mediaServers, watchedServer, watchedServers, type MediaServer } from './services/mediaServers.js';
 import * as plex from './services/plex.js';
 import * as silo from './services/silo.js';
 import { kometaSettings, kometaStatus } from './services/kometa.js';
@@ -304,7 +304,8 @@ function mediaServerList() {
 function extraServer(req: Request): MediaServer | undefined {
   const raw = (req.body as { instance?: unknown } | undefined)?.instance ?? req.query.instance ?? req.query.server;
   if (typeof raw !== 'string' || !raw || raw === 'jellyfin') return raw === 'jellyfin' ? undefined : mainExtra();
-  const srv = mediaServer(raw);
+  // Watch-only extra Plex servers count too: their streams' artwork and stop control.
+  const srv = watchedServer(raw);
   if (!srv) throw new HttpError(404, 'Unknown media server', 'not_found');
   return srv;
 }
@@ -324,7 +325,7 @@ const remoteActivity = (srv: MediaServer) => (srv.type === 'plex' ? plex.activit
 api.get(
   '/jellyfin/now-playing',
   handle('jellyfin', async (req) => {
-    const extras = mediaServers();
+    const extras = watchedServers();
     const [main, ...rest] = await Promise.allSettled([
       isConfigured('jellyfin') ? jellyfin.nowPlaying(ctxOf(req.session!)) : Promise.resolve([] as jellyfin.NowPlaying[]),
       ...extras.map(remoteNowPlaying),

@@ -129,6 +129,14 @@ export default {
     choose: 'People can still choose another app, or Jellyfin, from the arrow next to Play.',
     about: 'About Moonfin',
   },
+  extra: {
+    title: 'Extra Plex servers',
+    hint: 'Watched only: their streams show on Overview and Now playing and can be stopped, and their health is tracked. Sign-in, history, stats and search stay on your media server.',
+    add: 'Add Plex server',
+    namePh: 'For example Cabin',
+    watching: 'Watched · streams can be stopped, not paused or messaged',
+    confirmRemove: 'Stop watching “{name}”? Its streams will no longer show.',
+  },
   main: {
     embyHint: 'Create an API key in Emby under Settings → Advanced → API Keys.',
     embyIntro: 'People sign in with their Emby account on this server.',

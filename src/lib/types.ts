@@ -506,6 +506,8 @@ export interface MediaServerView {
   apiKeySet: boolean;
   apiKeyHint?: string;
   createdAt: string;
+  /** An extra Plex server that is only watched (now playing, health, stop). */
+  watchOnly?: boolean;
 }
 
 /** A media server found on the local network. */

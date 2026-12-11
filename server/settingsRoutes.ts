@@ -42,7 +42,7 @@ import { startTautulliImport, tautulliStatus, testTautulli } from './services/ta
 import { statusPageCandidates, statusPageSettings, updateStatusPage } from './services/statusPage.js';
 import { addClient, adapterFor, CLIENT_FIELDS, CLIENT_NAMES, CLIENT_TYPES, describeClients, getClient, removeClient, updateClient } from './services/clients/index.js';
 import { addInstance, describeInstances, getStoredInstance, removeInstance, updateInstance } from './services/instances.js';
-import { describeServers, getStoredServer, ignoredServers, MEDIA_SERVER_NAMES, updateServer, type MediaServerType } from './services/mediaServers.js';
+import { addServer, describeServers, getStoredServer, ignoredServers, MEDIA_SERVER_NAMES, removeServer, updateServer, type MediaServerType } from './services/mediaServers.js';
 import * as plex from './services/plex.js';
 import * as silo from './services/silo.js';
 import { isMainServer, notJellyfinMain } from './services/mainServer.js';
@@ -457,7 +457,42 @@ async function testMediaServer(type: MediaServerType, target: { url: string; api
 const describeWithMain = () => describeServers().filter((s) => isMainServer(s.id)).map((s) => ({ ...s, main: true }));
 
 settingsRouter.get('/media-servers', (_req, res) => {
-  res.set('Cache-Control', 'no-store').json({ servers: describeWithMain(), ignored: ignoredServers() });
+  res.set('Cache-Control', 'no-store').json({ servers: describeWithMain(), extras: describeExtras(), ignored: ignoredServers() });
+});
+
+/*
+ * Extra Plex servers, watched only: their streams show on the dashboard (and
+ * can be stopped) and their health is tracked. Sign-in, history, stats and
+ * search stay on the main server.
+ */
+const MAX_EXTRAS = 5;
+const describeExtras = () => describeServers().filter((s) => s.watchOnly && !isMainServer(s.id));
+
+settingsRouter.post('/media-servers/extra', async (req, res) => {
+  const parsed = mediaServerBody.safeParse(req.body ?? {});
+  if (!parsed.success) return badRequest(res, parsed.error.issues[0]?.message ?? 'Invalid', parsed.error.issues[0]?.path.join('.'));
+  const b = parsed.data;
+  if (b.type && b.type !== 'plex') return badRequest(res, 'Only extra Plex servers can be added.', 'type');
+  if (!b.name) return badRequest(res, 'Give the server a name', 'name');
+  if (!b.url) return badRequest(res, 'Enter the server address', 'url');
+  if (!b.apiKey) return badRequest(res, `Enter ${KEY_HELP.plex}.`, 'apiKey');
+  if (describeExtras().length >= MAX_EXTRAS) return badRequest(res, `At most ${MAX_EXTRAS} extra servers can be watched.`);
+  if (describeServers().some((s) => s.type === 'plex' && origin(s.url) === origin(b.url!))) return badRequest(res, 'This Plex server is already added.', 'url');
+  // Only save details that work.
+  const test = await testMediaServer('plex', { url: b.url, apiKey: b.apiKey });
+  if (!test.ok) return badRequest(res, test.message, 'url');
+  const server = addServer({ type: 'plex', name: b.name, url: b.url, publicUrl: b.publicUrl, apiKey: b.apiKey, watchOnly: true });
+  audit(req, `[settings] extra Plex server "${server.name}" added`);
+  res.json({ server: describeExtras().find((s) => s.id === server.id) });
+});
+
+settingsRouter.delete('/media-servers/:id', (req, res) => {
+  const id = String(req.params.id);
+  const cur = getStoredServer(id);
+  if (!cur || !cur.watchOnly || isMainServer(id)) return res.status(404).json({ error: 'not_found', message: 'Unknown extra server' });
+  removeServer(id);
+  audit(req, `[settings] extra ${MEDIA_SERVER_NAMES[cur.type]} server "${cur.name}" removed`);
+  res.json({ ok: true });
 });
 
 /** Tests candidate details; reuses the saved key when `id` is given and no key is. */
@@ -484,15 +519,16 @@ settingsRouter.put('/media-servers/:id', (req, res) => {
   if (!parsed.success) return badRequest(res, parsed.error.issues[0]?.message ?? 'Invalid', parsed.error.issues[0]?.path.join('.'));
   const b = parsed.data;
   if (b.type && b.type !== cur.type) return badRequest(res, 'A server’s type can’t be changed. Remove it and add it again.', 'type');
-  if (!isMainServer(id)) return res.status(404).json({ error: 'not_found', message: 'StreamForge only uses the media server chosen at setup.' });
-  if (b.enabled === false) return badRequest(res, 'This is your media server, so it can’t be switched off.', 'enabled');
+  const extra = !!cur.watchOnly && !isMainServer(id);
+  if (!isMainServer(id) && !extra) return res.status(404).json({ error: 'not_found', message: 'StreamForge only uses the media server chosen at setup.' });
+  if (b.enabled === false && !extra) return badRequest(res, 'This is your media server, so it can’t be switched off.', 'enabled');
   // Never send a saved key to a different server unless it was re-entered.
   if (b.url && !b.apiKey && origin(b.url) !== origin(cur.url)) {
     return badRequest(res, `Re-enter the ${cur.type === 'plex' ? 'token' : 'API key'} when changing the server address.`, 'apiKey');
   }
   updateServer(id, { name: b.name, url: b.url, publicUrl: b.publicUrl, apiKey: b.apiKey || undefined, enabled: b.enabled });
   audit(req, `[settings] ${MEDIA_SERVER_NAMES[cur.type]} server "${b.name ?? cur.name}" updated`);
-  res.json({ server: describeWithMain().find((s) => s.id === id) });
+  res.json({ server: extra ? describeExtras().find((s) => s.id === id) : describeWithMain().find((s) => s.id === id) });
 });
 
 /* ------------------------- first-run setup: your apps ------------------------ */

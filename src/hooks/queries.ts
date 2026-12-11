@@ -358,7 +358,7 @@ export function useRemoveInstance() {
 export const useMediaServerSettings = () =>
   useQuery({
     queryKey: ['settings', 'media-servers'],
-    queryFn: ({ signal }) => api<{ servers: MediaServerView[]; ignored: { id: string; type: MediaServerType; name: string }[] }>('/settings/media-servers', { signal }),
+    queryFn: ({ signal }) => api<{ servers: MediaServerView[]; extras?: MediaServerView[]; ignored: { id: string; type: MediaServerType; name: string }[] }>('/settings/media-servers', { signal }),
   });
 
 export type MediaServerInput = { type?: MediaServerType; name?: string; url?: string; publicUrl?: string; apiKey?: string; enabled?: boolean };
@@ -373,6 +373,23 @@ export function useSaveMediaServer() {
   const changed = useSettingsChanged();
   return useMutation({
     mutationFn: ({ id, ...input }: MediaServerInput & { id: string }) => api<{ server: MediaServerView }>(`/settings/media-servers/${id}`, { method: 'PUT', body: input }),
+    onSuccess: changed,
+  });
+}
+
+/** Adds a watch-only extra Plex server; the server tests it before saving. */
+export function useAddExtraServer() {
+  const changed = useSettingsChanged();
+  return useMutation({
+    mutationFn: (input: MediaServerInput) => api<{ server: MediaServerView }>('/settings/media-servers/extra', { method: 'POST', body: input }),
+    onSuccess: changed,
+  });
+}
+
+export function useRemoveExtraServer() {
+  const changed = useSettingsChanged();
+  return useMutation({
+    mutationFn: (id: string) => api<{ ok: true }>(`/settings/media-servers/${id}`, { method: 'DELETE' }),
     onSuccess: changed,
   });
 }

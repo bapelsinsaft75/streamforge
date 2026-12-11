@@ -130,6 +130,14 @@ const sec: Messages['sec'] = {
     choose: 'Chacun peut toujours choisir une autre application, ou Jellyfin, via la flèche à côté de Lire.',
     about: 'À propos de Moonfin',
   },
+  extra: {
+    title: 'Serveurs Plex supplémentaires',
+    hint: 'Surveillés uniquement : leurs lectures apparaissent dans Aperçu et En cours et peuvent être arrêtées, et leur état est suivi. La connexion, l’historique, les statistiques et la recherche restent sur votre serveur multimédia.',
+    add: 'Ajouter un serveur Plex',
+    namePh: 'Par exemple Chalet',
+    watching: 'Surveillé · les lectures peuvent être arrêtées, pas mises en pause ni recevoir de messages',
+    confirmRemove: 'Arrêter de surveiller « {name} » ? Ses lectures ne s’afficheront plus.',
+  },
   main: {
     embyHint: 'Créez une clé API dans Emby sous Paramètres → Avancé → Clés API.',
     embyIntro: 'Les utilisateurs se connectent avec leur compte Emby sur ce serveur.',

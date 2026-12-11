@@ -31,6 +31,12 @@ export interface MediaServer {
   createdAt: string;
   /** The server's own id, when known (from discovery or a test). */
   serverId?: string;
+  /**
+   * An extra Plex server that is only watched: its streams show on the
+   * dashboard and can be stopped, but sign-in, history, stats and search
+   * stay on the main server.
+   */
+  watchOnly?: boolean;
 }
 
 // Kept as `jellyfinServers` so servers added before Plex/Emby support carry over.
@@ -53,13 +59,28 @@ export function mediaServers(type?: MediaServerType) {
   return stored.filter((s) => s.id === activeId && (!type || s.type === type));
 }
 
+/** Extra Plex servers that are only watched (now playing, health, stop). */
+export function extraServers() {
+  return stored.filter((s) => s.watchOnly && s.id !== activeId && s.type === 'plex');
+}
+
+/** The main Plex/Emby server plus enabled watch-only extras: whose streams to show. */
+export function watchedServers(type?: MediaServerType) {
+  return [...mediaServers(type), ...extraServers().filter((s) => s.enabled && (!type || s.type === type))];
+}
+
 /** Servers saved by an earlier version that StreamForge no longer watches. */
 export function ignoredServers() {
-  return stored.filter((s) => s.id !== activeId).map((s) => ({ id: s.id, type: s.type, name: s.name }));
+  return stored.filter((s) => s.id !== activeId && !s.watchOnly).map((s) => ({ id: s.id, type: s.type, name: s.name }));
 }
 
 export function mediaServer(id: string) {
   return mediaServers().find((s) => s.id === id);
+}
+
+/** A watched server (main or extra) by id. */
+export function watchedServer(id: string) {
+  return watchedServers().find((s) => s.id === id);
 }
 
 export function getStoredServer(id: string) {
@@ -77,6 +98,7 @@ export function describeServers() {
     apiKeySet: !!s.apiKey,
     apiKeyHint: keyHint(s.apiKey),
     createdAt: s.createdAt,
+    watchOnly: !!s.watchOnly,
   }));
 }
 
@@ -109,7 +131,7 @@ function slug(name: string) {
     .slice(0, 24);
 }
 
-export function addServer(input: { type: MediaServerType; name: string; url: string; publicUrl?: string; apiKey: string; serverId?: string }) {
+export function addServer(input: { type: MediaServerType; name: string; url: string; publicUrl?: string; apiKey: string; serverId?: string; watchOnly?: boolean }) {
   let id = `${input.type}-${slug(input.name) || randomBytes(3).toString('hex')}`;
   if (stored.some((s) => s.id === id)) id = `${id}-${randomBytes(2).toString('hex')}`;
   const server: MediaServer = {
@@ -120,6 +142,7 @@ export function addServer(input: { type: MediaServerType; name: string; url: str
     publicUrl: input.publicUrl || undefined,
     apiKey: input.apiKey,
     serverId: input.serverId,
+    ...(input.watchOnly ? { watchOnly: true } : {}),
     enabled: true,
     createdAt: new Date().toISOString(),
   };

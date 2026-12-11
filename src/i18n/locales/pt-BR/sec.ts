@@ -130,6 +130,14 @@ const sec: Messages['sec'] = {
     choose: 'As pessoas ainda podem escolher outro app, ou o Jellyfin, pela seta ao lado de Reproduzir.',
     about: 'Sobre o Moonfin',
   },
+  extra: {
+    title: 'Servidores Plex extras',
+    hint: 'Apenas monitorados: as reproduções aparecem em Visão geral e Em reprodução e podem ser interrompidas, e o estado é acompanhado. Login, histórico, estatísticas e busca continuam no seu servidor de mídia.',
+    add: 'Adicionar servidor Plex',
+    namePh: 'Por exemplo Chalé',
+    watching: 'Monitorado · reproduções podem ser interrompidas, não pausadas nem receber mensagens',
+    confirmRemove: 'Parar de monitorar “{name}”? As reproduções dele não aparecerão mais.',
+  },
   main: {
     embyHint: 'Crie uma chave de API no Emby em Configurações → Avançado → Chaves de API.',
     embyIntro: 'As pessoas entram com a conta Emby delas neste servidor.',

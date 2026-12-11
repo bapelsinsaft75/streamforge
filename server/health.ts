@@ -3,7 +3,7 @@ import { appProbe } from './services/extraApps.js';
 import * as jellyfin from './services/jellyfin.js';
 import { arrProbe, arrQueue } from './services/arr.js';
 import { arrInstances, onInstancesChange } from './services/instances.js';
-import { MEDIA_SERVER_NAMES, mediaServers, onServersChange, type MediaServerType } from './services/mediaServers.js';
+import { MEDIA_SERVER_NAMES, onServersChange, watchedServers, type MediaServerType } from './services/mediaServers.js';
 import * as plex from './services/plex.js';
 import * as silo from './services/silo.js';
 import { notJellyfinMain } from './services/mainServer.js';
@@ -90,7 +90,7 @@ function probeFor(id: ServiceId): (() => Promise<HealthProbe>) | undefined {
 function extraProbe(id: string) {
   const inst = arrInstances().find((i) => i.id === id && !i.primary);
   if (inst) return () => arrProbe(inst.client, 'v3');
-  const srv = mediaServers().find((s) => s.id === id);
+  const srv = watchedServers().find((s) => s.id === id);
   if (!srv) return undefined;
   const target = { url: srv.url, apiKey: srv.apiKey };
   return srv.type === 'plex' ? () => plex.probe(target) : srv.type === 'silo' ? () => silo.probe(target) : srv.type === 'emby' ? () => jellyfin.embyProbe(target) : () => jellyfin.probe(target);
@@ -102,7 +102,7 @@ function extras(): { id: string; kind: ServiceId; name: string; serverType?: Med
     ...arrInstances()
       .filter((i) => !i.primary)
       .map((i) => ({ id: i.id, kind: i.kind as ServiceId, name: `${SERVICE_NAMES[i.kind]} · ${i.name}` })),
-    ...mediaServers().map((s) => ({ id: s.id, kind: 'jellyfin' as const, name: `${MEDIA_SERVER_NAMES[s.type]} · ${s.name}`, serverType: s.type })),
+    ...watchedServers().map((s) => ({ id: s.id, kind: 'jellyfin' as const, name: `${MEDIA_SERVER_NAMES[s.type]} · ${s.name}`, serverType: s.type })),
   ];
 }
 
@@ -236,7 +236,7 @@ export function healthSnapshot(visible: (kind: ServiceId) => boolean = () => tru
       if (s.status === 'unconfigured') return s;
       if (!s.instance) return { ...s, publicUrl: publicUrl(s.kind) };
       // Extra media servers can be opened too.
-      const srv = s.kind === 'jellyfin' ? mediaServers().find((j) => j.id === s.instance) : undefined;
+      const srv = s.kind === 'jellyfin' ? watchedServers().find((j) => j.id === s.instance) : undefined;
       return srv ? { ...s, publicUrl: srv.publicUrl || srv.url } : s;
     });
   return {
