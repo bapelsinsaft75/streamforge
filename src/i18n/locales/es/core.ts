@@ -147,6 +147,7 @@ const es: Core = {
     serverStatus: '{name} · {server} {version}',
     unreachable: 'No se puede contactar con el servidor de {server}',
     credentialsNote: 'Las credenciales se envían directamente a tu servidor de {server} y nunca se guardan.',
+    remember: 'Recordarme durante 30 días',
     plexNote: 'Inicias sesión en plex.tv. StreamForge nunca ve tu contraseña de Plex.',
     differentServer: 'Elegir otro servidor',
     differentAccount: 'Usar otra cuenta',

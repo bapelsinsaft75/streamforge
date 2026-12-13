@@ -275,11 +275,16 @@ const loginLimiter = rateLimit({
 
 type SessionData = Parameters<typeof sessions.create>[0];
 
+/** Set by the sign-in page when "Remember me" is ticked (a plain preference, not a credential). */
+const REMEMBER_COOKIE = 'sf_remember';
+
 function startSession(req: Request, res: Response, data: SessionData) {
   const prev = sessions.get(readCookie(req, SESSION_COOKIE));
   if (prev) sessions.destroy(prev.id);
-  const session = sessions.create({ ...data, userAgent: req.get('user-agent')?.slice(0, 300) });
-  res.cookie(SESSION_COOKIE, session.id, { ...cookieOptions(req), maxAge: config.sessionTtlMs });
+  const remember = readCookie(req, REMEMBER_COOKIE) === '1';
+  const ttl = remember ? config.rememberTtlMs : config.sessionTtlMs;
+  const session = sessions.create({ ...data, remember, userAgent: req.get('user-agent')?.slice(0, 300) }, ttl);
+  res.cookie(SESSION_COOKIE, session.id, { ...cookieOptions(req), maxAge: ttl });
   return session;
 }
 

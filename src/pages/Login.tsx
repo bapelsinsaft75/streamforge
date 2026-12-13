@@ -683,6 +683,30 @@ function LocalLogin({ onChallenge, onBack, server }: { onChallenge: (c: string) 
   );
 }
 
+const REMEMBER_COOKIE = 'sf_remember';
+const REMEMBER_DAYS = 30;
+
+function readRemember() {
+  return document.cookie.split('; ').some((c) => c === `${REMEMBER_COOKIE}=1`);
+}
+
+/** "Remember me": the server reads this cookie when a sign-in finishes and gives the session a long life. */
+function RememberMe() {
+  const t = useT();
+  const [on, setOn] = useState(readRemember);
+  function toggle(v: boolean) {
+    setOn(v);
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${REMEMBER_COOKIE}=${v ? 1 : 0}; path=/; max-age=${REMEMBER_DAYS * 86400}; SameSite=Lax${secure}`;
+  }
+  return (
+    <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-xs text-ink-3 select-none">
+      <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} className="size-4 accent-violet-500" />
+      {t('login.remember')}
+    </label>
+  );
+}
+
 export default function Login() {
   const { login } = useAuth();
   const t = useT();
@@ -856,6 +880,7 @@ export default function Login() {
             </div>
           </form>
         )}
+        {!needsSetup && !challenge && <RememberMe />}
         {localOn && !local && !needsSetup && !challenge && (
           <div className="mt-4 text-center">
             <button type="button" onClick={() => setLocal(true)} className="text-xs font-medium text-brand hover:underline">

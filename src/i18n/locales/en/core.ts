@@ -150,6 +150,7 @@ const en = {
     serverStatus: '{name} · {server} {version}',
     unreachable: '{server} server unreachable',
     credentialsNote: 'Credentials are sent directly to your {server} server and never stored.',
+    remember: 'Remember me for 30 days',
     plexNote: 'You sign in on plex.tv. StreamForge never sees your Plex password.',
     differentServer: 'Choose a different server',
     differentAccount: 'Use a different account',

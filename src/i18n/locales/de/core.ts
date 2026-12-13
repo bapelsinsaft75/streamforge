@@ -147,6 +147,7 @@ const de: Core = {
     serverStatus: '{name} · {server} {version}',
     unreachable: '{server}-Server nicht erreichbar',
     credentialsNote: 'Anmeldedaten werden direkt an deinen {server}-Server gesendet und nie gespeichert.',
+    remember: '30 Tage angemeldet bleiben',
     plexNote: 'Du meldest dich auf plex.tv an. StreamForge sieht dein Plex-Passwort nie.',
     differentServer: 'Anderen Server wählen',
     differentAccount: 'Anderes Konto verwenden',

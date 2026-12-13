@@ -24,6 +24,8 @@ export interface Session {
   /** Last request seen, for the "signed-in devices" list. */
   lastSeenAt?: number;
   userAgent?: string;
+  /** "Remember me": the sign-in lasts REMEMBER_DAYS instead of SESSION_TTL_HOURS. */
+  remember?: boolean;
   /** Made through the requests API for apps (like Moonfin): only works there. A personal API token's session is 'token': never stored. */
   client?: 'app' | 'token';
 }
@@ -61,13 +63,13 @@ class SessionStore {
     ).run(s.id, JSON.stringify(s), s.expiresAt);
   }
 
-  create(data: Omit<Session, 'id' | 'createdAt' | 'expiresAt' | 'lastValidatedAt'>): Session {
+  create(data: Omit<Session, 'id' | 'createdAt' | 'expiresAt' | 'lastValidatedAt'>, ttlMs = config.sessionTtlMs): Session {
     const now = Date.now();
     const session: Session = {
       ...data,
       id: randomBytes(32).toString('base64url'),
       createdAt: now,
-      expiresAt: now + config.sessionTtlMs,
+      expiresAt: now + ttlMs,
       lastValidatedAt: now,
       lastSeenAt: now,
     };

@@ -147,6 +147,7 @@ const ptBR: Core = {
     serverStatus: '{name} · {server} {version}',
     unreachable: 'Servidor {server} inacessível',
     credentialsNote: 'As credenciais são enviadas diretamente ao seu servidor {server} e nunca são armazenadas.',
+    remember: 'Lembrar de mim por 30 dias',
     plexNote: 'Você entra pelo plex.tv. O StreamForge nunca vê sua senha do Plex.',
     differentServer: 'Escolher outro servidor',
     differentAccount: 'Usar outra conta',

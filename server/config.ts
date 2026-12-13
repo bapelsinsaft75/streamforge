@@ -27,6 +27,7 @@ const schema = z.object({
   TRUST_PROXY: optionalString,
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   SESSION_TTL_HOURS: int(12, 1),
+  REMEMBER_DAYS: int(30, 1),
   ALLOW_NON_ADMIN: bool(false),
 
   DATA_DIR: z.string().default('./data'),
@@ -119,6 +120,7 @@ export const config = {
   trustProxy: env.TRUST_PROXY,
   cookieSecure: env.COOKIE_SECURE,
   sessionTtlMs: env.SESSION_TTL_HOURS * 3600_000,
+  rememberTtlMs: env.REMEMBER_DAYS * 86_400_000,
   allowNonAdmin: env.ALLOW_NON_ADMIN,
   requestTimeoutMs: env.REQUEST_TIMEOUT_MS,
   healthIntervalMs: env.HEALTH_INTERVAL_SECONDS * 1000,

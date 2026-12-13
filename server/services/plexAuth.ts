@@ -27,12 +27,12 @@ export function clientId() {
   return id;
 }
 
-export function plexHeaders(token?: string): Record<string, string> {
+export function plexHeaders(token?: string, client?: string): Record<string, string> {
   return {
     Accept: 'application/json',
     'X-Plex-Product': 'StreamForge',
     'X-Plex-Version': VERSION,
-    'X-Plex-Client-Identifier': clientId(),
+    'X-Plex-Client-Identifier': client ?? clientId(),
     'X-Plex-Device-Name': 'StreamForge',
     'X-Plex-Platform': 'Web',
     ...(token ? { 'X-Plex-Token': token } : {}),
@@ -52,7 +52,7 @@ interface Pin {
  * Pending sign-ins, keyed by a random handle only the browser that started
  * the sign-in knows. The Plex PIN id itself never leaves the server.
  */
-const pending = new Map<string, { pinId: number; expires: number; token?: string }>();
+const pending = new Map<string, { pinId: number; expires: number; token?: string; client: string }>();
 
 function sweep() {
   const now = Date.now();
@@ -63,10 +63,13 @@ function sweep() {
 export async function startPin() {
   sweep();
   if (pending.size > 200) throw new UpstreamError('Too many sign-ins in progress. Try again in a minute.', 429, 'plex');
-  const pin = await requestJson<Pin>(buildUrl(PLEX_TV, '/api/v2/pins', { strong: true }), { method: 'POST', headers: plexHeaders(), service: 'plex' });
+  // Each sign-in is its own Plex "device". plex.tv keeps one token per account and
+  // device, so sharing one id would end the sign-in on every other browser.
+  const client = `${clientId()}-${randomBytes(8).toString('hex')}`;
+  const pin = await requestJson<Pin>(buildUrl(PLEX_TV, '/api/v2/pins', { strong: true }), { method: 'POST', headers: plexHeaders(undefined, client), service: 'plex' });
   const handle = randomBytes(24).toString('base64url');
-  pending.set(handle, { pinId: pin.id, expires: Date.now() + 10 * 60_000 });
-  const params = new URLSearchParams({ clientID: clientId(), code: pin.code, 'context[device][product]': 'StreamForge' });
+  pending.set(handle, { pinId: pin.id, expires: Date.now() + 10 * 60_000, client });
+  const params = new URLSearchParams({ clientID: client, code: pin.code, 'context[device][product]': 'StreamForge' });
   return { handle, authUrl: `https://app.plex.tv/auth#?${params}` };
 }
 
@@ -78,7 +81,7 @@ export async function pollPin(handle: string): Promise<string | undefined> {
     throw new UpstreamError('This sign-in has expired. Start again.', 410, 'plex');
   }
   if (p.token) return p.token;
-  const pin = await requestJson<Pin>(buildUrl(PLEX_TV, `/api/v2/pins/${p.pinId}`), { headers: plexHeaders(), service: 'plex' });
+  const pin = await requestJson<Pin>(buildUrl(PLEX_TV, `/api/v2/pins/${p.pinId}`), { headers: plexHeaders(undefined, p.client), service: 'plex' });
   if (pin.authToken) p.token = pin.authToken;
   return p.token;
 }
